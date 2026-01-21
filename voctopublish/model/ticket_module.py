@@ -14,6 +14,7 @@
 #    You should have received a copy of the GNU General Public License
 #    along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
+import json
 import logging
 import re
 import unicodedata
@@ -102,6 +103,10 @@ class Ticket:
         if isinstance(value, bool):
             return value
         return value.lower() in ("yes", "1", "true")
+
+    def __str__(self):
+        return super().__str__() + " " +json.dumps(vars(self), indent=2)
+
 
     @staticmethod
     def _get_language_from_string_(lang):
