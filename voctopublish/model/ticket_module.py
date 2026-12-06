@@ -364,7 +364,7 @@ class PublishingTicket(Ticket):
                 try:
                     self.youtube_publish_at = datetime.strptime(
                         youtube_publish_at, "%Y-%m-%d %H:%M"
-                    )
+                    ).astimezone()
                 except ValueError:
                     result = re.findall(r"(\d+[wdh])", youtube_publish_at)
                     if not result:

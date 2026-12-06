@@ -1,9 +1,14 @@
+# ruff: noqa: N999  # keep the hyphenated CLI script name
 import argparse
 import configparser
 import os
 import socket
 
 from api_client.c3tt_rpc_client import C3TTClient
+
+
+class C3TTAdminException(Exception):
+    pass
 
 
 class C3TTAdmin:
@@ -33,7 +38,7 @@ class C3TTAdmin:
                 self.config["C3Tracker"]["secret"],
             )
         except Exception as e_:
-            raise Exception(
+            raise C3TTAdminException(
                 "Config parameter missing or empty, please check config"
             ) from e_
 
@@ -81,11 +86,11 @@ parser.add_argument(
     action=type(
         "",
         (argparse.Action,),
-        dict(
-            __call__=lambda a, p, n, v, o: getattr(n, a.dest).update(
+        {
+            "__call__": lambda a, p, n, v, o: getattr(n, a.dest).update(
                 dict([v.split("=")])
             )
-        ),
+        },
     ),
     default={},
 )  # anonymously subclassing argparse.Action

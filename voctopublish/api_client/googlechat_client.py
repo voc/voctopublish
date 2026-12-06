@@ -16,7 +16,7 @@
 
 import logging
 
-from requests import post
+from requests import RequestException, post
 
 
 def send_chat_message(ticket, config):
@@ -167,7 +167,7 @@ def send_chat_message(ticket, config):
         r = post(ticket.googlechat_webhook_url, json=payload)
         r.raise_for_status()
         LOG.debug(repr(r.json()))
-    except Exception as e_:
+    except RequestException as e_:
         LOG.error("failed: " + repr(e_))
-        LOG.error(e_.response.text)
+        LOG.error(e_.response.text if e_.response is not None else "")
         LOG.debug(payload)

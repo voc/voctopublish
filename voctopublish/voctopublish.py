@@ -632,17 +632,17 @@ class Worker:
         """
         self.logger.info("Downloading file from: " + source)
         if self.ticket.download_command in (None, True, False):
-            with open(target, "wb") as fh:
-                with urllib.request.urlopen(
-                    urllib.parse.quote(source, safe=":/")
-                ) as df:
-                    # original version tried to write whole file to ram and ran out of memory
-                    # read in 16 kB chunks instead
-                    while True:
-                        chunk = df.read(16384)
-                        if not chunk:
-                            break
-                        fh.write(chunk)
+            with (
+                open(target, "wb") as fh,
+                urllib.request.urlopen(urllib.parse.quote(source, safe=":/")) as df,
+            ):
+                # original version tried to write whole file to ram and ran out of memory
+                # read in 16 kB chunks instead
+                while True:
+                    chunk = df.read(16384)
+                    if not chunk:
+                        break
+                    fh.write(chunk)
         else:
             command = []
             for part in self.ticket.download_command:

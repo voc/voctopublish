@@ -22,6 +22,11 @@ logging.basicConfig(
 
 LOG = logging.getLogger("WebhookRequestor")
 
+
+class WebhookRequestException(Exception):
+    pass
+
+
 try:
     TRACKER_ID = argv[1]
 except IndexError:
@@ -112,7 +117,7 @@ if ticket.master or not ticket.webhook_only_master:
         None,
     )
     if (not isinstance(result, int) or result >= 300) and ticket.webhook_fail_on_error:
-        raise Exception(
+        raise WebhookRequestException(
             f"POSTing webhook to {ticket.webhook_url} failed with http status code {result}"
         )
     elif isinstance(result, int):

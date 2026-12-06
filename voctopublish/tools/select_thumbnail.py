@@ -50,7 +50,7 @@ def luminance_diversity(hist):
     if max_num == 0:
         return -1.0
 
-    return -1.0 + 1.0 * math.sqrt(sum(map(lambda x: (x - avg) ** 2, hist))) / max_num
+    return -1.0 + 1.0 * math.sqrt(sum((x - avg) ** 2 for x in hist)) / max_num
 
 
 def luminance_variance(stat):
