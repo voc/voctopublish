@@ -586,6 +586,8 @@ class Worker:
         else:
             self._copy_file(url, file)
 
+        result = ffprobe_json(file)
+
         # set recording language TODO multilang
         try:
             self.c3tt.set_ticket_properties(
@@ -593,12 +595,13 @@ class Worker:
                 {
                     "Record.Language": self.ticket.language,
                     "Record.Room": self.ticket.fuse_room,
+                    "Record.DurationSeconds": int(float(result["format"]["duration"]))
                 },
             )
-        except AttributeError:
+        except (AttributeError, KeyError):
             self.c3tt.set_ticket_failed(
                 self.ticket_id,
-                "unknown language, please set language in the recording ticket to proceed",
+                "Please set Record.Language, Record.Room and Record.DurationSeconds in the recording ticket to proceed",
             )
             self.logger.error(
                 "unknown language, please set language in the recording ticket to proceed"
