@@ -69,16 +69,16 @@ class TestTicket(unittest.TestCase):
         }
 
     def test_init_success(self):
-        t = Ticket(self.ticket_json, 1)
+        t = Ticket(self.ticket_json, 1, {})
         self.assertIsNotNone(t, "Ticket successfully created")
 
     def test_init_ticket_empty(self):
         with self.assertRaises(TicketException):
-            Ticket("", 1)
+            Ticket("", 1, {})
 
     def test_init_ticket_none(self):
         with self.assertRaises(TicketException):
-            Ticket(None, 1)
+            Ticket(None, 1, {})
 
 
 if __name__ == "__main__":

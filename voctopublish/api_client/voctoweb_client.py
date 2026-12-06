@@ -386,8 +386,10 @@ class VoctowebClient:
                 LOG.info("remote file does not exist " + remote_path)
             else:
                 raise
-        except Exception:
-            raise VoctowebException("Could not delete file from server " + remote_path)
+        except paramiko.SSHException as e:
+            raise VoctowebException(
+                "Could not delete file from server " + remote_path
+            ) from e
 
         LOG.info("deleting " + remote_path + " done")
 
@@ -499,7 +501,7 @@ class VoctowebClient:
                         "event": {"slug": self.t.slug, **payload["event"]},
                     },
                 )
-                LOG.debug("got response with code %d: %r" % (r.status_code, r.text))
+                LOG.debug(f"got response with code {r.status_code}: {r.text!r}")
                 # event already exists so update metadata
                 if r.status_code == 422:
                     r = requests.patch(

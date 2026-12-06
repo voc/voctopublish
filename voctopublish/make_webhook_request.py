@@ -4,12 +4,7 @@ import logging
 import os
 import socket
 from sys import argv, exit
-
-try:
-    # python 3.11
-    from tomllib import loads as toml_load
-except ImportError:
-    from rtoml import load as toml_load
+from tomllib import loads as toml_load
 
 import api_client.webhook_client as webhook
 from c3tt_rpc_client import C3TTClient
@@ -21,6 +16,11 @@ logging.basicConfig(
 )
 
 LOG = logging.getLogger("WebhookRequestor")
+
+
+class WebhookRequestException(Exception):
+    pass
+
 
 try:
     TRACKER_ID = argv[1]
@@ -112,7 +112,7 @@ if ticket.master or not ticket.webhook_only_master:
         None,
     )
     if (not isinstance(result, int) or result >= 300) and ticket.webhook_fail_on_error:
-        raise Exception(
+        raise WebhookRequestException(
             f"POSTing webhook to {ticket.webhook_url} failed with http status code {result}"
         )
     elif isinstance(result, int):

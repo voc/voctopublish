@@ -6,4 +6,3 @@ Mastodon.py
 pillow
 langcodes
 git+https://github.com/voc/c3tt_rpc_client.git@main
-rtoml;python_version<'3.11'

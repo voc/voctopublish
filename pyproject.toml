@@ -1,0 +1,3 @@
+[tool.ruff]
+# Matches the Python version used in production and CI.
+target-version = "py313"

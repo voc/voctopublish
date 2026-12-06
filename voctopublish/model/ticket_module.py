@@ -17,7 +17,7 @@
 import logging
 import re
 import unicodedata
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from os.path import join
 
 LOG = logging.getLogger("Ticket")
@@ -322,10 +322,10 @@ class PublishingTicket(Ticket):
             self.youtube_translation_title_prefix = self._get_str(
                 "Publishing.YouTube.TranslationTitlePrefix", optional=True
             )
-            self.youtube_title_prefix_speakers = self._get_bool(
+            self.youtube_title_prefix_speakers = self._get_int(
                 "Publishing.YouTube.TitlePrefixSpeakers", optional=True
             )
-            self.youtube_title_append_speakers = self._get_bool(
+            self.youtube_title_append_speakers = self._get_int(
                 "Publishing.YouTube.TitleAppendSpeakers", optional=True
             )
             self.youtube_title_suffix = self._get_str(
@@ -364,7 +364,7 @@ class PublishingTicket(Ticket):
                 try:
                     self.youtube_publish_at = datetime.strptime(
                         youtube_publish_at, "%Y-%m-%d %H:%M"
-                    )
+                    ).astimezone()
                 except ValueError:
                     result = re.findall(r"(\d+[wdh])", youtube_publish_at)
                     if not result:
@@ -381,9 +381,9 @@ class PublishingTicket(Ticket):
                             for v in result:
                                 if v.endswith(k):
                                     kwargs[keyword] = int(v[:-1])
-                        self.youtube_publish_at = datetime.now(
-                            timezone.utc
-                        ) + timedelta(**kwargs)
+                        self.youtube_publish_at = datetime.now(UTC) + timedelta(
+                            **kwargs
+                        )
         self.youtube_urls = {}
         self.has_youtube_url = False
         # check if this event has already been published to youtube

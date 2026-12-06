@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# ruff: noqa: N999  # keep the hyphenated CLI script name
 #    Copyright (C) 2017  derpeter <derpeter@berlin.ccc.de>
 #    Copyright (C) 2019  andi <andi@muc.ccc.de>
 #
@@ -26,6 +27,8 @@ from api_client.c3tt_rpc_client import C3TTClient
 from api_client.voctoweb_client import VoctowebClient
 from model.ticket_module import Ticket
 
+LOG = logging.getLogger(__name__)
+
 
 class RelivePublisher:
     """
@@ -33,7 +36,7 @@ class RelivePublisher:
     It is meant to be used with the c3tt ticket tracker
     """
 
-    def __init__(self, args={}):
+    def __init__(self, args):
         # load config
         if not os.path.exists("client.conf"):
             raise OSError("Error: config file not found")
@@ -46,16 +49,19 @@ class RelivePublisher:
         # set up logging
         logging.addLevelName(
             logging.WARNING,
-            "\033[1;33m%s\033[1;0m" % logging.getLevelName(logging.WARNING),
+            f"\033[1;33m{logging.getLevelName(logging.WARNING)}\033[1;0m",
         )
         logging.addLevelName(
-            logging.ERROR, "\033[1;41m%s\033[1;0m" % logging.getLevelName(logging.ERROR)
+            logging.ERROR,
+            f"\033[1;41m{logging.getLevelName(logging.ERROR)}\033[1;0m",
         )
         logging.addLevelName(
-            logging.INFO, "\033[1;32m%s\033[1;0m" % logging.getLevelName(logging.INFO)
+            logging.INFO,
+            f"\033[1;32m{logging.getLevelName(logging.INFO)}\033[1;0m",
         )
         logging.addLevelName(
-            logging.DEBUG, "\033[1;85m%s\033[1;0m" % logging.getLevelName(logging.DEBUG)
+            logging.DEBUG,
+            f"\033[1;85m{logging.getLevelName(logging.DEBUG)}\033[1;0m",
         )
 
         self.logger = logging.getLogger()
@@ -93,7 +99,7 @@ class RelivePublisher:
         # instance variables we need later
         self.ticket = None
 
-        logging.debug("creating C3TTClient")
+        LOG.debug("creating C3TTClient")
         try:
             self.c3tt = C3TTClient(
                 self.config["C3Tracker"]["url"],
@@ -124,7 +130,7 @@ class RelivePublisher:
         Request the next unassigned ticket for the configured states
         :return: a ticket object or None in case no ticket is available
         """
-        logging.info("requesting ticket from tracker")
+        LOG.info("requesting ticket from tracker")
         t = None
 
         ticket_meta = None
@@ -141,17 +147,17 @@ class RelivePublisher:
 
         if ticket_meta:
             ticket_id = ticket_meta["id"]
-            logging.info("Ticket ID:" + str(ticket_id))
+            LOG.info("Ticket ID:" + str(ticket_id))
             try:
                 ticket_properties = self.c3tt.get_ticket_properties(ticket_id)
-                logging.debug("Ticket Properties: " + str(ticket_properties))
+                LOG.debug("Ticket Properties: " + str(ticket_properties))
             except Exception as e_:
                 if not args.debug:
                     self.c3tt.set_ticket_failed(ticket_id, e_)
-                raise e_
+                raise
             t = Ticket(ticket_meta, ticket_properties)
         else:
-            logging.info(
+            LOG.info(
                 "No ticket of type " + self.ticket_type + " for state " + self.to_state
             )
 
@@ -161,7 +167,7 @@ class RelivePublisher:
         """
         Create an event on a voctoweb instance. This includes creating a recording for each media file.
         """
-        logging.info("publishing to voctoweb")
+        LOG.info("publishing to voctoweb")
         try:
             vw = VoctowebClient(
                 self.ticket,
@@ -178,10 +184,10 @@ class RelivePublisher:
 
         if self.ticket.master:
             # if this is master ticket we need to check if we need to create an event on voctoweb
-            logging.debug("this is a master ticket")
+            LOG.debug("this is a master ticket")
             r = vw.create_or_update_event()
             if r.status_code in [200, 201]:
-                logging.info("new event created or existing updated")
+                LOG.info("new event created or existing updated")
 
                 try:
                     # we need to write the Event ID onto the parent ticket, so the other (master) encoding tickets
@@ -197,7 +203,7 @@ class RelivePublisher:
             elif r.status_code == 422:
                 # If this happens tracker and voctoweb are out of sync regarding the event id
                 # todo: write voctoweb event_id to ticket properties --Andi
-                logging.warning("event already exists => please sync event manually")
+                LOG.warning("event already exists => please sync event manually")
             else:
                 raise PublisherException(
                     "Voctoweb returned an error while creating an event: "
@@ -231,8 +237,8 @@ if __name__ == "__main__":
     try:
         publisher = RelivePublisher(args)
     except Exception as e:
-        logging.error(e)
-        logging.exception(e)
+        LOG.error(e)
+        LOG.exception("failed to initialize publisher")
         sys.exit(-1)
 
     try:
@@ -240,6 +246,6 @@ if __name__ == "__main__":
     except Exception as e:
         exc_type, exc_obj, exc_tb = sys.exc_info()
         if not args.debug:
-            publisher.c3tt.set_ticket_failed("%s: %s" % (exc_type.__name__, e))
-        logging.exception(e)
+            publisher.c3tt.set_ticket_failed(f"{exc_type.__name__}: {e}")
+        LOG.exception("failed to create event")
         sys.exit(-1)

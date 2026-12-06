@@ -23,12 +23,7 @@ import sys
 import urllib.request
 from subprocess import CalledProcessError, check_output
 from time import sleep
-
-try:
-    # python 3.11
-    from tomllib import loads as toml_load
-except ImportError:
-    from rtoml import load as toml_load
+from tomllib import loads as toml_load
 
 import api_client.bluesky_client as bluesky
 import api_client.googlechat_client as googlechat
@@ -632,17 +627,17 @@ class Worker:
         """
         self.logger.info("Downloading file from: " + source)
         if self.ticket.download_command in (None, True, False):
-            with open(target, "wb") as fh:
-                with urllib.request.urlopen(
-                    urllib.parse.quote(source, safe=":/")
-                ) as df:
-                    # original version tried to write whole file to ram and ran out of memory
-                    # read in 16 kB chunks instead
-                    while True:
-                        chunk = df.read(16384)
-                        if not chunk:
-                            break
-                        fh.write(chunk)
+            with (
+                open(target, "wb") as fh,
+                urllib.request.urlopen(urllib.parse.quote(source, safe=":/")) as df,
+            ):
+                # original version tried to write whole file to ram and ran out of memory
+                # read in 16 kB chunks instead
+                while True:
+                    chunk = df.read(16384)
+                    if not chunk:
+                        break
+                    fh.write(chunk)
         else:
             command = []
             for part in self.ticket.download_command:

@@ -106,16 +106,13 @@ class YoutubeAPI:
         publish a file on youtube
         :return: returns a list containing a youtube url for each released file
         """
-        LOG.info(
-            "publishing Ticket %s (%s) to youtube" % (self.t.fahrplan_id, self.t.title)
-        )
+        LOG.info(f"publishing Ticket {self.t.fahrplan_id} ({self.t.title}) to youtube")
 
         # handle multi-language events
         if len(self.t.languages) > 1:
             LOG.debug("Languages: " + str(self.t.languages))
 
-            i = 0
-            for lang in self.t.languages:
+            for i, lang in enumerate(self.t.languages):
                 video_url = self.t._get_str(f"YouTube.Url{i}", optional=True)
                 if video_url and self.t.youtube_update != "force":
                     LOG.info(
@@ -162,17 +159,16 @@ class YoutubeAPI:
 
                     video_id = self.upload(out_path, lang)
                     video_url = "https://www.youtube.com/watch?v=" + video_id
-                    LOG.info("published %s video track to %s" % (lang, video_url))
+                    LOG.info(f"published {lang} video track to {video_url}")
 
                 self.youtube_urls.append(video_url)
-                i += 1
         else:
             video_id = self.upload(
                 os.path.join(self.t.publishing_path, self.t.local_filename), None
             )
 
             video_url = "https://www.youtube.com/watch?v=" + video_id
-            LOG.info("published Ticket to %s" % video_url)
+            LOG.info(f"published Ticket to {video_url}")
             self.youtube_urls.append(video_url)
 
         return self.youtube_urls
@@ -285,12 +281,12 @@ class YoutubeAPI:
         if self.t.youtube_category:
             metadata["snippet"]["categoryId"] = int(self.t.youtube_category)
 
-        (mimetype, encoding) = mimetypes.guess_type(file)
+        mimetype, _ = mimetypes.guess_type(file)
         size = os.stat(file).st_size
 
         LOG.debug(
-            "guessed mime type for file %s as %s and its size as %u bytes"
-            % (file, mimetype, size)
+            f"guessed mime type for file {file} as {mimetype} "
+            f"and its size as {size} bytes"
         )
 
         metadata_json = json.dumps(metadata)
@@ -332,15 +328,15 @@ class YoutubeAPI:
 
         if "location" not in r.headers:
             raise YouTubeException(
-                "Video creation did not return a location-header to upload to:\n%s"
-                % (r.headers,)
+                "Video creation did not return a location-header to upload to:\n"
+                f"{r.headers}"
             )
 
         LOG.info(
-            "successfully created video and received upload-url from %s"
-            % (r.headers["server"] if "server" in r.headers else "-")
+            "successfully created video and received upload-url from "
+            f"{r.headers.get('server', '-')}"
         )
-        LOG.debug("uploading video-data to %s" % r.headers["location"])
+        LOG.debug(f"uploading video-data to {r.headers['location']}")
 
         with open(file, "rb") as fp:
             upload = requests.put(
@@ -354,8 +350,7 @@ class YoutubeAPI:
 
             if 200 != upload.status_code and 201 != upload.status_code:
                 raise YouTubeException(
-                    "uploading video failed with error-code %u: %s"
-                    % (r.status_code, r.text)
+                    f"uploading video failed with error-code {r.status_code}: {r.text}"
                 )
 
         video = upload.json()
@@ -463,7 +458,7 @@ class YoutubeAPI:
         translation = ""
         language_name = ""
         if lang:
-            if lang in self.translation_strings.keys() and lang in self.lang_map:
+            if lang in self.translation_strings and lang in self.lang_map:
                 translation = self.translation_strings[lang]
                 language_name = self.lang_map[lang]
             else:
@@ -487,10 +482,10 @@ class YoutubeAPI:
 
         # if tags are set - copy them into the metadata dict
         if self.t.youtube_tags:
-            tags.extend(self.t.youtube_tags)
+            tags.extend(tag for tag in self.t.youtube_tags if tag)
 
         if lang:
-            if lang in self.lang_map.keys():
+            if lang in self.lang_map:
                 if self.t.languages[0] == lang:
                     tags.append(self.t.acronym + " " + self.lang_map[lang])
                     tags.append(self.t.acronym + " ov")
@@ -520,8 +515,7 @@ class YoutubeAPI:
         :return:
         """
         LOG.info(
-            "depublishing Ticket %s (%s) from youtube"
-            % (self.t.fahrplan_id, self.t.title)
+            f"depublishing Ticket {self.t.fahrplan_id} ({self.t.title}) from youtube"
         )
 
         # second YoutubeAPI instance for playlist management at youtube.com, if the playlist is on a different channel that the video
@@ -546,7 +540,7 @@ class YoutubeAPI:
 
                 if self.t.youtube_playlists:
                     yt.remove_from_playlists(video_id, self.t.youtube_playlists)
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 - keep depublishing remaining tracks
                 LOG.error(f"debublishing of {video_url} failed with {e}")
         return depublished_urls, props
 
@@ -613,8 +607,8 @@ class YoutubeAPI:
 
         if 200 != r.status_code:
             raise YouTubeException(
-                "Adding video to playlist failed with error-code %u\n\n%s"
-                % (r.status_code, r.text)
+                "Adding video to playlist failed with error-code "
+                f"{r.status_code}\n\n{r.text}"
             )
 
         LOG.info("video added to playlist: " + playlist_id)
@@ -640,8 +634,8 @@ class YoutubeAPI:
 
         if 200 != r.status_code:
             raise YouTubeException(
-                "Could not lookup playlist item ids, failed with error-code %u\n\n%s"
-                % (r.status_code, r.text)
+                "Could not lookup playlist item ids, failed with error-code "
+                f"{r.status_code}\n\n{r.text}"
             )
 
         for item in r.json()["items"]:
@@ -668,8 +662,8 @@ class YoutubeAPI:
 
         if 204 != r.status_code:
             raise YouTubeException(
-                "Removing video from playlist failed with error-code %u\n\n%s"
-                % (r.status_code, r.text)
+                "Removing video from playlist failed with error-code "
+                f"{r.status_code}\n\n{r.text}"
             )
 
         LOG.info("video removed from playlist ")
@@ -682,21 +676,20 @@ class YoutubeAPI:
         :param video_id:
         :param thumbnail:
         """
-        fp = open(thumbnail, "rb")
-
-        r = requests.post(
-            "https://www.googleapis.com/upload/youtube/v3/thumbnails/set",
-            params={"videoId": video_id},
-            headers={
-                "Authorization": "Bearer " + access_token,
-                "Content-Type": "image/png",
-            },
-            data=fp.read(),
-        )
+        with open(thumbnail, "rb") as fp:
+            r = requests.post(
+                "https://www.googleapis.com/upload/youtube/v3/thumbnails/set",
+                params={"videoId": video_id},
+                headers={
+                    "Authorization": "Bearer " + access_token,
+                    "Content-Type": "image/png",
+                },
+                data=fp.read(),
+            )
 
         if 200 != r.status_code:
             raise YouTubeException(
-                "Video update failed with error-code %u\n\n%s" % (r.status_code, r.text)
+                f"Video update failed with error-code {r.status_code}\n\n{r.text}"
             )
 
         LOG.info(f"Thumbnails for {video_id} updated")
@@ -720,8 +713,8 @@ class YoutubeAPI:
 
         if 200 != r.status_code:
             raise YouTubeException(
-                "Video add to playlist failed with error-code %u\n\n%s"
-                % (r.status_code, r.text)
+                "Video add to playlist failed with error-code "
+                f"{r.status_code}\n\n{r.text}"
             )
 
         LOG.debug(json.dumps(r.json(), indent=4))
@@ -736,8 +729,7 @@ class YoutubeAPI:
         :return: YouTube access token
         """
         LOG.debug(
-            "fetching fresh Access-Token on behalf of the refreshToken %s"
-            % refresh_token
+            f"fetching fresh Access-Token on behalf of the refreshToken {refresh_token}"
         )
         r = requests.post(
             "https://accounts.google.com/o/oauth2/token",
@@ -751,18 +743,17 @@ class YoutubeAPI:
 
         if 200 != r.status_code:
             raise YouTubeException(
-                "fetching a fresh authToken failed with error-code %u\n\n%s"
-                % (r.status_code, r.text)
+                "fetching a fresh authToken failed with error-code "
+                f"{r.status_code}\n\n{r.text}"
             )
 
         data = r.json()
         if "access_token" not in data:
             raise YouTubeException(
-                "fetching a fresh authToken did not return a access_token\n\n%s"
-                % r.text
+                f"fetching a fresh authToken did not return a access_token\n\n{r.text}"
             )
 
-        LOG.info("successfully fetched Access-Token %s" % data["access_token"])
+        LOG.info(f"successfully fetched Access-Token {data['access_token']}")
         return data["access_token"]
 
     @staticmethod
@@ -772,9 +763,7 @@ class YoutubeAPI:
         :param access_token: YouTube access token
         :return: YouTube channel id
         """
-        LOG.debug(
-            "fetching Channel-Info on behalf of the accessToken %s" % access_token
-        )
+        LOG.debug(f"fetching Channel-Info on behalf of the accessToken {access_token}")
         r = requests.get(
             "https://www.googleapis.com/youtube/v3/channels",
             headers={
@@ -788,14 +777,13 @@ class YoutubeAPI:
 
         if 200 != r.status_code:
             raise YouTubeException(
-                "fetching channelID failed with error-code %u\n\n%s"
-                % (r.status_code, r.text)
+                f"fetching channelID failed with error-code {r.status_code}\n\n{r.text}"
             )
 
         data = r.json()
         channel = data["items"][0]
 
-        LOG.info("successfully fetched Channel-ID %s " % (channel["id"]))
+        LOG.info(f"successfully fetched Channel-ID {channel['id']} ")
         return channel["id"]
 
     @staticmethod
@@ -810,7 +798,7 @@ class YoutubeAPI:
 
 
 class MLStripper(HTMLParser):
-    """ """
+    """Collect text content from HTML input while dropping markup tags."""
 
     def error(self, message):
         pass
