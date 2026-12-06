@@ -17,7 +17,7 @@
 import logging
 import re
 import unicodedata
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from os.path import join
 
 LOG = logging.getLogger("Ticket")
@@ -381,9 +381,9 @@ class PublishingTicket(Ticket):
                             for v in result:
                                 if v.endswith(k):
                                     kwargs[keyword] = int(v[:-1])
-                        self.youtube_publish_at = datetime.now(
-                            timezone.utc
-                        ) + timedelta(**kwargs)
+                        self.youtube_publish_at = datetime.now(UTC) + timedelta(
+                            **kwargs
+                        )
         self.youtube_urls = {}
         self.has_youtube_url = False
         # check if this event has already been published to youtube

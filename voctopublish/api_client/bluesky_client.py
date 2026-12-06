@@ -15,7 +15,7 @@
 #    along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 import logging
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from re import finditer
 
 import requests
@@ -41,7 +41,7 @@ def send_post(ticket, config):
 def _send_bluesky_post(message, config):
     post = {
         "$type": "app.bsky.feed.post",
-        "createdAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "createdAt": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "facets": [],
         "text": message,
     }
