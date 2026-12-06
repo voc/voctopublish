@@ -3,7 +3,7 @@ import unittest
 from unittest import mock
 
 from api_client.youtube_client import YoutubeAPI
-from model.ticket_module import Ticket
+from model.ticket_module import PublishingTicket
 
 
 class TestYouTubeClient(unittest.TestCase):
@@ -27,6 +27,10 @@ class TestYouTubeClient(unittest.TestCase):
             "Publishing.YouTube.EnableProfile": "yes",
             "Publishing.YouTube.Enable": "yes",
             "Publishing.YouTube.Token": "TheToken",
+            "Publishing.YouTube.Privacy": "private",
+            "Publishing.YouTube.Category": "28",
+            "Publishing.YouTube.UpdateThumbnail": "no",
+            "Publishing.Rclone.Enable": "no",
             "Publishing.Voctoweb.EnableProfile": "no",
             "Publishing.Voctoweb.Enable": "no",
             "Publishing.Mastodon.Enable": "no",
@@ -34,7 +38,7 @@ class TestYouTubeClient(unittest.TestCase):
         }
 
     def test_init(self):
-        client = YoutubeAPI(None, "my-client", "my-secret")
+        client = YoutubeAPI(None, None, {}, "my-client", "my-secret")
 
         self.assertEqual(client.client_id, "my-client")
         self.assertEqual(client.secret, "my-secret")
@@ -44,36 +48,56 @@ class TestYouTubeClient(unittest.TestCase):
 
         tags = client._select_tags()
         self.assertEqual(
-            tags, ["Room 0", "2023", "yt-test ov", "yt-test eng", "yt-test"]
+            tags,
+            ["yt-test", "Room 0", "yt-test-eng", "2023", "yt-test ov", "yt-test eng"],
         )
 
         tags = client._select_tags("rus")
         self.assertEqual(
             tags,
             [
-                "Room 0",
-                "2023",
-                "Russian (Russian (русский) translation)",
-                "yt-test rus",
                 "yt-test",
+                "Room 0",
+                "yt-test-eng",
+                "2023",
+                "Russian (russian (русский) translation)",
+                "yt-test rus",
             ],
         )
 
         tags = client._select_tags("eng")
         self.assertEqual(
-            tags, ["Room 0", "2023", "yt-test English", "yt-test ov", "yt-test"]
+            tags,
+            [
+                "yt-test",
+                "Room 0",
+                "yt-test-eng",
+                "2023",
+                "yt-test English",
+                "yt-test ov",
+            ],
         )
 
         client = self.build_client({"Fahrplan.Day": "1"})
         tags = client._select_tags()
         self.assertEqual(
-            tags, ["Day 1", "Room 0", "2023", "yt-test ov", "yt-test eng", "yt-test"]
+            tags,
+            [
+                "yt-test",
+                "Room 0",
+                "yt-test-eng",
+                "2023",
+                "yt-test Day 1",
+                "yt-test ov",
+                "yt-test eng",
+            ],
         )
 
     def mocked_requests_post(*args, **kwargs):
         class MockResponse:
             def __init__(self, status_code):
                 self.status_code = status_code
+                self.text = ""
                 self.headers = {
                     "location": "https://www.googleapis.com/upload/youtube/v3/videos/42"
                 }
@@ -108,35 +132,29 @@ class TestYouTubeClient(unittest.TestCase):
         self.assertEqual(snippet["defaultLanguage"], "en")
         self.assertEqual(snippet["defaultAudioLanguage"], "en")
         self.assertEqual(snippet["title"], "Test Event")
-        self.assertEqual(snippet["description"], "\n\n\n\n\n\n\n\n\n\n#yt-test")
+        self.assertEqual(snippet["description"], "#yttest")
 
         client.upload("testdata/video.mp4", "rus")
         post_data = json.loads(mock_post.call_args[1]["data"])
         snippet = post_data["snippet"]
         self.assertEqual(snippet["defaultLanguage"], "en")
         self.assertEqual(snippet["defaultAudioLanguage"], "ru")
-        self.assertEqual(snippet["title"], "Test Event - Russian (русский) translation")
-        self.assertEqual(
-            snippet["description"], "\n\n\n\n\n\n\n\n\n\n#yt-test #yt-testrus"
-        )
+        self.assertEqual(snippet["title"], "Test Event - russian (русский) translation")
+        self.assertEqual(snippet["description"], "#yttest #yttest_rus")
 
         client.upload("testdata/video.mp4", "ind")
         post_data = json.loads(mock_post.call_args[1]["data"])
         snippet = post_data["snippet"]
         self.assertEqual(snippet["defaultLanguage"], "en")
         self.assertEqual(snippet["defaultAudioLanguage"], "id")
-        self.assertEqual(snippet["title"], "Test Event - Terjemahan bahasa Indonesia")
-        self.assertEqual(
-            snippet["description"], "\n\n\n\n\n\n\n\n\n\n#yt-test #yt-testind"
-        )
+        self.assertEqual(snippet["title"], "Test Event - terjemahan bahasa Indonesia")
+        self.assertEqual(snippet["description"], "#yttest #yttest_ind")
 
         client = self.build_client({"Fahrplan.Track": "Track 1"})
         client.upload("testdata/video.mp4", "ind")
         post_data = json.loads(mock_post.call_args[1]["data"])
         snippet = post_data["snippet"]
-        self.assertEqual(
-            snippet["description"], "\n\n\n\n\n\n\n\n\n\n#yt-test #Track1 #yt-testind"
-        )
+        self.assertEqual(snippet["description"], "#yttest #Track1 #yttest_ind")
 
         client = self.build_client({"Publishing.YouTube.TitlePrefix": "[My Prefix]"})
         client.upload("testdata/video.mp4", None)
@@ -148,7 +166,7 @@ class TestYouTubeClient(unittest.TestCase):
         post_data = json.loads(mock_post.call_args[1]["data"])
         snippet = post_data["snippet"]
         self.assertEqual(
-            snippet["title"], "[My Prefix] Test Event - Terjemahan bahasa Indonesia"
+            snippet["title"], "[My Prefix] Test Event - terjemahan bahasa Indonesia"
         )
 
         client = self.build_client({"Publishing.YouTube.TitleSuffix": "- My Suffix"})
@@ -161,7 +179,7 @@ class TestYouTubeClient(unittest.TestCase):
         post_data = json.loads(mock_post.call_args[1]["data"])
         snippet = post_data["snippet"]
         self.assertEqual(
-            snippet["title"], "Test Event - My Suffix - Terjemahan bahasa Indonesia"
+            snippet["title"], "Test Event - My Suffix - terjemahan bahasa Indonesia"
         )
 
         client = self.build_client(
@@ -179,7 +197,7 @@ class TestYouTubeClient(unittest.TestCase):
         client = self.build_client()
         self.assertEqual(client._build_title(), "Test Event")
         self.assertEqual(
-            client._build_title("rus"), "Test Event - Russian (русский) translation"
+            client._build_title("rus"), "Test Event - russian (русский) translation"
         )
 
         client = self.build_client(
@@ -191,7 +209,7 @@ class TestYouTubeClient(unittest.TestCase):
         self.assertEqual(client._build_title(), "[My Prefix] Test Event")
         self.assertEqual(
             client._build_title("rus"),
-            "[My Prefix (Russian (русский) translation)] Test Event",
+            "[My Prefix (russian (русский) translation)] Test Event",
         )
 
         client = self.build_client(
@@ -203,7 +221,7 @@ class TestYouTubeClient(unittest.TestCase):
         self.assertEqual(client._build_title(), "Test Event - My Suffix")
         self.assertEqual(
             client._build_title("rus"),
-            "Test Event - My Suffix (Russian (русский) translation)",
+            "Test Event - My Suffix (russian (русский) translation)",
         )
 
         client = self.build_client(
@@ -218,14 +236,16 @@ class TestYouTubeClient(unittest.TestCase):
         )
         self.assertEqual(
             client._build_title("rus"),
-            "Test Event - Russian (русский) translation - rus - Russian (Translation)",
+            "Test Event - russian (русский) translation - rus - Russian (Translation)",
         )
 
     def build_client(self, additional_ticket_data=None):
         ticket_data = self.ticket_data.copy()
         if additional_ticket_data is not None:
             ticket_data.update(additional_ticket_data)
-        client = YoutubeAPI(Ticket(ticket_data, 1), "my-client", "my-secret")
+        client = YoutubeAPI(
+            PublishingTicket(ticket_data, 1, {}), None, {}, "my-client", "my-secret"
+        )
         client.accessToken = "my-access-token"
 
         return client

@@ -482,7 +482,7 @@ class YoutubeAPI:
 
         # if tags are set - copy them into the metadata dict
         if self.t.youtube_tags:
-            tags.extend(self.t.youtube_tags)
+            tags.extend(tag for tag in self.t.youtube_tags if tag)
 
         if lang:
             if lang in self.lang_map:

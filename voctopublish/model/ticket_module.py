@@ -322,10 +322,10 @@ class PublishingTicket(Ticket):
             self.youtube_translation_title_prefix = self._get_str(
                 "Publishing.YouTube.TranslationTitlePrefix", optional=True
             )
-            self.youtube_title_prefix_speakers = self._get_bool(
+            self.youtube_title_prefix_speakers = self._get_int(
                 "Publishing.YouTube.TitlePrefixSpeakers", optional=True
             )
-            self.youtube_title_append_speakers = self._get_bool(
+            self.youtube_title_append_speakers = self._get_int(
                 "Publishing.YouTube.TitleAppendSpeakers", optional=True
             )
             self.youtube_title_suffix = self._get_str(

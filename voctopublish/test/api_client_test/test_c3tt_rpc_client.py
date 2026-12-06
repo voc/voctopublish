@@ -6,7 +6,7 @@ Created on Dec 15, 2016
 
 import unittest
 
-from api_client.c3tt_rpc_client import C3TTClient
+from c3tt_rpc_client import C3TTClient
 
 
 class TestC3TTClient(unittest.TestCase):
@@ -14,12 +14,13 @@ class TestC3TTClient(unittest.TestCase):
         self._client = C3TTClient("<server>", "group", "host", "secret")
 
     def test_init(self):
-        assert self._client.url == "<server>rpc"  # todo shouldn't this be an _url join?
+        # todo shouldn't this be an _url join?
+        assert self._client.url == "<server>/rpc"
 
     def test_gen_signature_args_empty(self):
         hash_ = self._client._gen_signature("test", [])
         assert (
-            hash_ == "35cea736060974b7e67f95d7c07a2cecdc8fff882632cb73121a3b3a77a2625a"
+            hash_ == "bade9edd3a79815d90efbcc6a9719ef098dcc09234f74ef7abf2a1c2f7e1724e"
         )
 
 
