@@ -23,12 +23,7 @@ import sys
 import urllib.request
 from subprocess import CalledProcessError, check_output
 from time import sleep
-
-try:
-    # python 3.11
-    from tomllib import loads as toml_load
-except ImportError:
-    from rtoml import load as toml_load
+from tomllib import loads as toml_load
 
 import api_client.bluesky_client as bluesky
 import api_client.googlechat_client as googlechat

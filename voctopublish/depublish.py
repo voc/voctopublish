@@ -19,17 +19,12 @@ import logging
 import os
 import socket
 import sys
+from tomllib import loads as toml_load
 
 from api_client.voctoweb_client import VoctowebClient
 from api_client.youtube_client import YoutubeAPI
 from c3tt_rpc_client import C3TTClient
 from model.ticket_module import PublishingTicket
-
-try:
-    # python 3.11
-    from tomllib import loads as toml_load
-except ImportError:
-    from rtoml import load as toml_load
 
 LOG = logging.getLogger(__name__)
 
