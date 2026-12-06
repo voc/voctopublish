@@ -21,8 +21,7 @@ from pathlib import Path
 from mastodon import Mastodon
 from tools.announcements import EmptyAnnouncementMessage, make_message
 
-
-MASTODON_CREDENTIALS_CACHE = Path(environ.get('MASTODON_CREDENTIALS_CACHE', '.'))
+MASTODON_CREDENTIALS_CACHE = Path(environ.get("MASTODON_CREDENTIALS_CACHE", "."))
 
 
 def send_toot(ticket, config):

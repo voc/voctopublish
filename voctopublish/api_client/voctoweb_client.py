@@ -598,12 +598,10 @@ class VoctowebClient:
         #    raise VoctowebException("Error during creating of event: " + str(e)) from e
         if r.status_code != 200 and r.status_code != 201:
             raise VoctowebException(
-                
-                    "ERROR: Could not create_recording talk: "
-                    + str(r.status_code)
-                    + " "
-                    + r.text
-                
+                "ERROR: Could not create_recording talk: "
+                + str(r.status_code)
+                + " "
+                + r.text
             )
 
         LOG.info("publishing " + filename + " done")
@@ -647,9 +645,8 @@ class VoctowebClient:
                         width = stream["width"]
                         height = stream["height"]
             except Exception:
-                LOG.exception('could not determine resolution of video')
+                LOG.exception("could not determine resolution of video")
                 # error handling just below
-                pass
 
             if width == 0 or height == 0:
                 raise VoctowebException(

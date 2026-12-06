@@ -39,10 +39,10 @@ from api_client.voctoweb_client import VoctowebClient
 from api_client.youtube_client import YoutubeAPI
 from c3tt_rpc_client import C3TTClient
 from model.ticket_module import PublishingTicket, RecordingTicket
-from tools.ffmpeg import ffmpeg
+from tools.ffmpeg import ffmpeg, ffprobe_json
 from tools.thumbnails import ThumbnailGenerator
 
-LOG = logging.getLogger('voctopublish')
+LOG = logging.getLogger("voctopublish")
 
 MY_PATH = os.path.abspath(os.path.dirname(__file__))
 POSSIBLE_CONFIG_PATHS = [
@@ -55,7 +55,7 @@ POSSIBLE_CONFIG_PATHS = [
 for path in POSSIBLE_CONFIG_PATHS:
     if path and os.path.isfile(path):
         my_config_path = path
-        LOG.debug(f'using config file at {path}')
+        LOG.debug(f"using config file at {path}")
         break
 else:
     raise FileNotFoundError(
@@ -198,7 +198,9 @@ class Worker:
                     "skipping rclone because Publishing.Rclone.OnlyMaster is set to 'yes'"
                 )
 
-        if self.ticket.webhook_url and (self.ticket.master or not self.ticket.webhook_only_master):
+        if self.ticket.webhook_url and (
+            self.ticket.master or not self.ticket.webhook_only_master
+        ):
             result = webhook.send(
                 self.ticket,
                 CONFIG,
@@ -595,7 +597,7 @@ class Worker:
                 {
                     "Record.Language": self.ticket.language,
                     "Record.Room": self.ticket.fuse_room,
-                    "Record.DurationSeconds": int(float(result["format"]["duration"]))
+                    "Record.DurationSeconds": int(float(result["format"]["duration"])),
                 },
             )
         except (AttributeError, KeyError):
