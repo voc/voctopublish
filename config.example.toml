@@ -2,7 +2,7 @@
 # must be one of "error", "warning", "info" or "debug"
 debug = "info"
 
-# worker_type must be one of "releasing" or "recording"
+# worker_type must be one of "releasing", "recording" or "depublishing"
 # if you use type "recording", you can omit all other sections
 # except for C3Tracker
 worker_type = "releasing"

@@ -86,9 +86,15 @@ class Worker:
         if self.worker_type == "releasing":
             self.ticket_type = "encoding"
             self.to_state = "releasing"
+            self.ticket_filter = {"EncodingProfile.Slug": "relive"}
         elif self.worker_type == "recording":
             self.ticket_type = "recording"
             self.to_state = "recording"
+            self.ticket_filter = {"EncodingProfile.Slug": "relive"}
+        elif self.worker_type == "depublishing":
+            self.ticket_type = "encoding"
+            self.to_state = "removing"
+            self.ticket_filter = {"EncodingProfile.IsMaster": "yes"}
         else:
             raise PublisherException("Unknown worker type " + self.worker_type)
 
@@ -233,6 +239,114 @@ class Worker:
 
         self.logger.debug("#done")
 
+    def depublish(self):
+        """
+        Decide based on the information provided by the tracker what to depublish.
+        """
+        if not self.ticket:
+            self.logger.debug("no ticket, returning")
+            return
+
+        self.logger.info(f"trying to depublish ticket {self.ticket_id}")
+
+        errors = set()
+
+        # voctoweb
+        voctoweb_event_id = getattr(self.ticket, "voctoweb_event_id", None)
+        if self.ticket.voctoweb_enable and voctoweb_event_id:
+            self.logger.info(
+                f"removing {self.ticket_id} from voctoweb, event id {voctoweb_event_id}"
+            )
+            try:
+                self._depublish_from_voctoweb()
+            except Exception as e_:
+                self.logger.exception("failed to remove video from voctoweb")
+                errors.add(f"Removal from voctoweb failed: {e_!r}")
+        elif voctoweb_event_id:
+            self.logger.warning(
+                f"ticket has voctoweb_event_id={voctoweb_event_id} set, but voctoweb is disabled. NOT removing!"
+            )
+        else:
+            self.logger.info("ticket not on voctoweb")
+
+        # youtube
+        if self.ticket.youtube_enable and self.ticket.has_youtube_url:
+            try:
+                self._depublish_from_youtube()
+            except Exception as e_:
+                self.logger.exception("failed to remove video from youtube")
+                errors.add(f"Removal from youtube failed: {e_!r}")
+        elif self.ticket.has_youtube_url:
+            self.logger.warning(
+                "ticket has youtube urls set, but youtube is disabled. NOT removing!"
+            )
+        else:
+            self.logger.info("ticket not on youtube")
+
+        # TODO rclone
+        # TODO webhook
+
+        if errors:
+            self.c3tt.set_ticket_failed(self.ticket_id, "\n".join(sorted(errors)))
+        else:
+            self.c3tt.set_ticket_done(
+                self.ticket_id,
+                "Video depublished. YouTube videos have been set to private.",
+            )
+
+    def _depublish_from_voctoweb(self):
+        vw = VoctowebClient(
+            self.ticket,
+            None,
+            CONFIG["voctoweb"]["api_key"],
+            CONFIG["voctoweb"]["api_url"],
+            CONFIG["voctoweb"]["ssh_host"],
+            CONFIG["voctoweb"]["ssh_port"],
+            CONFIG["voctoweb"]["ssh_user"],
+            CONFIG["voctoweb"]["frontend_url"],
+        )
+
+        event = vw.get_event()
+        if "recordings" not in event:
+            self.logger.info(
+                "Can't find recordings for event. Event has probably been already deleted."
+            )
+            return
+
+        for recording in event["recordings"]:
+            path = recording["recording_url"].replace("https:/", "")
+            vw.delete_file(path)
+
+        vw.delete_event()
+
+    def _depublish_from_youtube(self):
+        """
+        Depublish all videos from YouTube which belong to this ticket.
+        """
+        self.logger.debug("depublishing from youtube")
+
+        yt = YoutubeAPI(
+            self.ticket,
+            None,
+            CONFIG,
+            CONFIG["youtube"]["client_id"],
+            CONFIG["youtube"]["secret"],
+        )
+        yt.setup(self.ticket.youtube_token)
+
+        youtube_urls, props = yt.depublish()
+        props["Publishing.YouTube.UrlHistory"] = " ".join(
+            [
+                *self.ticket._get_list(
+                    "Publishing.YouTube.UrlHistory", optional=True, split_by=" "
+                ),
+                *youtube_urls,
+            ]
+        )
+
+        self.c3tt.set_ticket_properties(self.ticket_id, props)
+        return youtube_urls
+
     def get_ticket_from_tracker(self):
         """
         Request the next unassigned ticket for the configured states
@@ -240,7 +354,7 @@ class Worker:
         """
         self.logger.info("requesting ticket from tracker")
         ticket_meta = self.c3tt.assign_next_unassigned_for_state(
-            self.ticket_type, self.to_state, {"EncodingProfile.Slug": "relive"}
+            self.ticket_type, self.to_state, self.ticket_filter
         )
         if ticket_meta:
             ticket_id = ticket_meta["id"]
@@ -674,6 +788,8 @@ def process_single_ticket():
                 w.publish()
             elif w.worker_type == "recording":
                 w.download()
+            elif w.worker_type == "depublishing":
+                w.depublish()
             else:
                 raise PublisherException(f"unknown worker type {w.worker_type}")
             return True
