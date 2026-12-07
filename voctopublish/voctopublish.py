@@ -284,7 +284,34 @@ class Worker:
             self.logger.info("ticket not on youtube")
 
         # TODO rclone
-        # TODO webhook
+
+        # webhook
+        if (
+            not errors
+            and self.ticket.webhook_url
+            and (self.ticket.master or not self.ticket.webhook_only_master)
+        ):
+            result = webhook.send(
+                self.ticket,
+                CONFIG,
+                self.ticket.filename,
+                self.ticket.language,
+                None,
+                event="depublish",
+            )
+            if (
+                not isinstance(result, int) or result >= 300
+            ) and self.ticket.webhook_fail_on_error:
+                errors.add(
+                    f"POSTing webhook to {self.ticket.webhook_url} failed with http status code {result}"
+                )
+            elif isinstance(result, int):
+                self.c3tt.set_ticket_properties(
+                    self.ticket_id,
+                    {
+                        "Webhook.StatusCode": result,
+                    },
+                )
 
         if errors:
             self.c3tt.set_ticket_failed(self.ticket_id, "\n".join(sorted(errors)))

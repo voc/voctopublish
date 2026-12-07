@@ -26,6 +26,7 @@ LOG = logging.getLogger("Webhook")
     Webhook gets POSTed to the specified url, format is JSON:
 
     {
+        "event": "publish", # or "depublish"
         "announcement": "announcement message like it gets posted to social media", # or null if no message was generated
         "is_master": true,
         "fahrplan": {
@@ -62,17 +63,27 @@ LOG = logging.getLogger("Webhook")
     }
 
     If "enabled" is false, all other fields are missing.
+
+    For "depublish" events, voctoweb and youtube are sent with "enabled": true
+    and empty urls so consumers can clear their stored links.
 """
 
 
-def send(ticket, config, voctoweb_filename, voctoweb_language, rclone):
-    LOG.info(f"post webhook to {ticket.webhook_url}")
+def send(
+    ticket,
+    config,
+    voctoweb_filename,
+    voctoweb_language,
+    rclone,
+    event="publish",
+):
+    LOG.info(f"post {event} webhook to {ticket.webhook_url}")
 
     r = None
     result = None
     try:
         content = _get_json(
-            ticket, config, voctoweb_filename, voctoweb_language, rclone
+            ticket, config, voctoweb_filename, voctoweb_language, rclone, event
         )
         LOG.debug(f"{content=}")
 
@@ -98,13 +109,18 @@ def send(ticket, config, voctoweb_filename, voctoweb_language, rclone):
     return result
 
 
-def _get_json(ticket, config, voctoweb_filename, language, rclone):
-    try:
-        message = make_message(ticket, config)
-    except EmptyAnnouncementMessage:
+def _get_json(ticket, config, voctoweb_filename, language, rclone, event="publish"):
+    if event == "publish":
+        try:
+            message = make_message(ticket, config)
+        except EmptyAnnouncementMessage:
+            message = None
+    else:
+        # depublishing is not something we want to announce publicly
         message = None
 
     content = {
+        "event": event,
         "announcement": message,
         "is_master": ticket.master,
         "fahrplan": {
@@ -118,44 +134,68 @@ def _get_json(ticket, config, voctoweb_filename, language, rclone):
     }
 
     if ticket.voctoweb_enable:
-        # TODO cdn_url + thumb_url should be returned by voctoweb private API in method create_upsert_event
-        # -> https://github.com/voc/voctoweb/issues/860
-        cdn_path = join(ticket.voctoweb_path, ticket.folder, voctoweb_filename)
-        cdn_url = join("https:/" + cdn_path)
-        thumb_path = join(
-            ticket.voctoweb_thumb_path, ticket.voctoweb_filename_base + "_preview.jpg"
-        )
-        thumb_path_split = thumb_path.split("/", 2)
-        thumb_url = f"https://{thumb_path_split[1]}/media/{thumb_path_split[2]}"
+        if event == "depublish":
+            # Empty urls tell consumers to clear their stored voctoweb links.
+            content["voctoweb"] = {
+                "cdn_path": "",  # DEPRECATED, use "cdn_url"
+                "cdn_url": "",
+                "thumb_path": "",  # DEPRECATED, use "thumb_url"
+                "thumb_url": "",
+                "cdn_filename": "",
+                "enabled": True,
+                "format": ticket.folder,
+                "frontend_url": "",
+                "title": config["voctoweb"]["instance_name"],
+            }
+        else:
+            # TODO cdn_url + thumb_url should be returned by voctoweb private API in method create_upsert_event
+            # -> https://github.com/voc/voctoweb/issues/860
+            cdn_path = join(ticket.voctoweb_path, ticket.folder, voctoweb_filename)
+            cdn_url = join("https:/" + cdn_path)
+            thumb_path = join(
+                ticket.voctoweb_thumb_path,
+                ticket.voctoweb_filename_base + "_preview.jpg",
+            )
+            thumb_path_split = thumb_path.split("/", 2)
+            thumb_url = f"https://{thumb_path_split[1]}/media/{thumb_path_split[2]}"
 
-        content["voctoweb"] = {
-            "cdn_path": cdn_path,  # DEPRECATED, use "cdn_url"
-            "cdn_url": cdn_url,
-            "thumb_path": thumb_path,  # DEPRECATED, use "thumb_url"
-            "thumb_url": thumb_url,
-            "cdn_filename": voctoweb_filename,
-            "enabled": True,
-            "format": ticket.folder,
-            "frontend_url": "{}/v/{}".format(
-                config["voctoweb"]["frontend_url"],
-                ticket.slug,
-            ),
-            "title": config["voctoweb"]["instance_name"],
-        }
+            content["voctoweb"] = {
+                "cdn_path": cdn_path,  # DEPRECATED, use "cdn_url"
+                "cdn_url": cdn_url,
+                "thumb_path": thumb_path,  # DEPRECATED, use "thumb_url"
+                "thumb_url": thumb_url,
+                "cdn_filename": voctoweb_filename,
+                "enabled": True,
+                "format": ticket.folder,
+                "frontend_url": "{}/v/{}".format(
+                    config["voctoweb"]["frontend_url"],
+                    ticket.slug,
+                ),
+                "title": config["voctoweb"]["instance_name"],
+            }
     else:
         content["voctoweb"] = {"enabled": False}
 
     if ticket.youtube_enable:
-        content["youtube"] = {
-            "enabled": True,
-            "privacy": ticket.youtube_privacy,
-            "publish_at": (
-                ticket.youtube_publish_at.isoformat()
-                if ticket.youtube_publish_at
-                else None
-            ),
-            "urls": list(ticket.youtube_urls.values()),
-        }
+        if event == "depublish":
+            # Empty urls tell consumers to clear their stored youtube links.
+            content["youtube"] = {
+                "enabled": True,
+                "privacy": ticket.youtube_privacy,
+                "publish_at": None,
+                "urls": [],
+            }
+        else:
+            content["youtube"] = {
+                "enabled": True,
+                "privacy": ticket.youtube_privacy,
+                "publish_at": (
+                    ticket.youtube_publish_at.isoformat()
+                    if ticket.youtube_publish_at
+                    else None
+                ),
+                "urls": list(ticket.youtube_urls.values()),
+            }
     else:
         content["youtube"] = {"enabled": False}
 
