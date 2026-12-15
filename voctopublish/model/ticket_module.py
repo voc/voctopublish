@@ -264,6 +264,9 @@ class PublishingTicket(Ticket):
             )
             wip_slug = re.sub(r"[^a-z0-9]+", "-", wip_slug).strip("-")
 
+            if wip_slug.startswith(f"{self.acronym}-"):
+                wip_slug = wip_slug[len(self.acronym) + 1 :]
+
             if slug_include_code and self.fahrplan_code:
                 self.slug = f"{self.acronym}-{self.fahrplan_code}-{wip_slug}"
             elif slug_include_id or slug_include_code:
