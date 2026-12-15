@@ -234,6 +234,20 @@ class PublishingTicket(Ticket):
             "Publishing.RewriteSlug.Enabled", optional=True, try_default=True
         )
         if rewrite_slug:
+            slug_include_id = self._get_bool(
+                "Publishing.RewriteSlug.IncludeID", optional=True, try_default=True
+            )
+            slug_include_code = self._get_bool(
+                "Publishing.RewriteSlug.IncludeCode", optional=True, try_default=True
+            )
+
+            if slug_include_id and slug_include_code:
+                raise TicketException(
+                    "cannot combine Publishing.RewriteSlug.IncludeID and "
+                    "Publishing.RewriteSlug.IncludeCode - choose one or the "
+                    "other. Slug will fall back to ID if missing."
+                )
+
             wip_slug = self.title.lower()
             for search, replace in {
                 "ß": "ss",
@@ -250,9 +264,9 @@ class PublishingTicket(Ticket):
             )
             wip_slug = re.sub(r"[^a-z0-9]+", "-", wip_slug).strip("-")
 
-            if self._get_bool(
-                "Publishing.RewriteSlug.IncludeID", optional=True, try_default=True
-            ):
+            if slug_include_code and self.fahrplan_code:
+                self.slug = f"{self.acronym}-{self.fahrplan_code}-{wip_slug}"
+            elif slug_include_id or slug_include_code:
                 self.slug = f"{self.acronym}-{self.fahrplan_id}-{wip_slug}"
             else:
                 self.slug = f"{self.acronym}-{wip_slug}"
