@@ -422,7 +422,7 @@ class VoctowebClient:
 
         if self.t.links:
             for link in self.t.links:
-                description.append('<a href="' + link + '">' + link + "</a>")
+                description.append("[" + link + "](" + link + ")")
 
         if self.t.license:
             # FIXME <https://github.com/emfcamp/Website/issues/1780>
