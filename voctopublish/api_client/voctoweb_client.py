@@ -406,13 +406,12 @@ class VoctowebClient:
         )
 
         # prepare some variables for the api call
+        event_url = ""
         if self.t.url:
             if self.t.url.startswith("//"):
                 event_url = "https:" + self.t.url
             else:
                 event_url = self.t.url
-        else:
-            event_url = "https://c3voc.de"
 
         description = []
         if self.t.abstract is not None:
