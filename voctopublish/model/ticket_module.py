@@ -106,11 +106,10 @@ class Ticket:
         return value.lower() in ("yes", "1", "true")
 
     def __str__(self):
-        return super().__str__() + " " +json.dumps(vars(self), indent=2)
-    
+        return super().__str__() + " " + json.dumps(vars(self), indent=2)
+
     def __getitem__(self, key):
         return self.__get_property(key)
-
 
     @staticmethod
     def _get_language_from_string_(lang):

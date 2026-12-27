@@ -808,15 +808,16 @@ class YoutubeAPI:
             params={"url": youtube_url, "format": "json"},
         )
 
-        data = {} 
+        data = {}
         try:
             data = r.json()
         except Exception:
             pass
-    
-        data['status'] = r.status_code
+
+        data["status"] = r.status_code
 
         return data
+
 
 class MLStripper(HTMLParser):
     """Collect text content from HTML input while dropping markup tags."""

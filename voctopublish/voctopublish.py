@@ -84,7 +84,9 @@ class Worker:
         self.ticket_id: int | None = None
         self.thumbs: ThumbnailGenerator | None = None
 
-        self.worker_type: Literal["releasing", "recording", "other"] = CONFIG["general"]["worker_type"]
+        self.worker_type: Literal["releasing", "recording", "other"] = CONFIG[
+            "general"
+        ]["worker_type"]
         self.ticket_type: Literal["meta", "recording", "encoding"]
         if self.worker_type == "releasing":
             self.ticket_type = "encoding"
@@ -378,10 +380,19 @@ class Worker:
         return youtube_urls
 
     @overload
-    def get_ticket(self, ticket_id: int, type: Literal["encoding", "publishing"], forced_properties = None) -> PublishingTicket: ...
+    def get_ticket(
+        self,
+        ticket_id: int,
+        type: Literal["encoding", "publishing"],
+        forced_properties=None,
+    ) -> PublishingTicket: ...
     @overload
-    def get_ticket(self, ticket_id: int, type: Literal["recording"], forced_properties = None) -> RecordingTicket: ...
-    def get_ticket(self, ticket_id: int, type: str | None = None, forced_properties = None) -> Ticket:
+    def get_ticket(
+        self, ticket_id: int, type: Literal["recording"], forced_properties=None
+    ) -> RecordingTicket: ...
+    def get_ticket(
+        self, ticket_id: int, type: str | None = None, forced_properties=None
+    ) -> Ticket:
         """
         Get a specific ticket by its ID
         :param ticket_id: the ticket ID to get
