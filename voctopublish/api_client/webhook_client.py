@@ -17,9 +17,9 @@
 import logging
 from os.path import join
 
+from model.ticket_module import PublishingTicket
 from requests import RequestException, post
 from tools.announcements import EmptyAnnouncementMessage, make_message
-from voctopublish.model.ticket_module import PublishingTicket
 
 LOG = logging.getLogger("Webhook")
 
