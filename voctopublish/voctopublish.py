@@ -80,9 +80,9 @@ class Worker:
     """
 
     def __init__(self):
-        self.ticket: Ticket
-        self.ticket_id: int
-        self.thumbs: ThumbnailGenerator 
+        self.ticket: Ticket | None = None
+        self.ticket_id: int | None = None
+        self.thumbs: ThumbnailGenerator | None = None
 
         self.worker_type: Literal["releasing", "recording", "other"] = CONFIG["general"]["worker_type"]
         self.ticket_type: Literal["meta", "recording", "encoding"]
