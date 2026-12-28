@@ -107,4 +107,9 @@ if __name__ == "__main__":
     parser.add_argument("--dry-run", action="store_true", default=False)
     args = parser.parse_args()
 
-    sync_tracker_with_hub(args.project, args)
+    try:
+        sync_tracker_with_hub(args.project, args)
+    except C3TTException as err:
+        sys.exit(
+            f"ERROR: tracker request failed: {describe_tracker_error(err, args.project)}"
+        )
