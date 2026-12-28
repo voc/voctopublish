@@ -5,6 +5,13 @@ from os import path
 
 import requests
 
+from voctopublish.voctopublish import CONFIG
+MEDIA_NAME = CONFIG["voctoweb"]["instance_name"]
+MEDIA_URL = CONFIG["voctoweb"]["frontend_url"].rstrip("/")
+MEDIA_API_URL = f"{MEDIA_URL}/public"
+TRACKER_URL = CONFIG["C3Tracker"]["url"].rstrip("/")
+TRACKER_API_URL = f"{TRACKER_URL}/api/v1"
+
 sys.path.append(path.dirname(path.dirname(__file__)))
 sys.path.append(path.dirname(__file__) + "/../voctopublish")
 
@@ -44,9 +51,9 @@ def sync_tracker_with_hub(project, args):
                 row["ticket_id"], "publishing", forced_properties
             )
 
-            voctoweb_url = "https://media.ccc.de/v/" + row["fahrplan_guid"]
+            voctoweb_url = f"{MEDIA_URL}/v/{row['guid']}"
             print(voctoweb_url)
-            ticket_url = f"https://tracker.c3voc.de/{project}/ticket/{row['ticket_id']}"
+            ticket_url = f"{TRACKER_URL}/{project}/ticket/{ticket.id}"
             print(ticket_url)
 
             print()
