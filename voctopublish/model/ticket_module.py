@@ -116,6 +116,8 @@ class Ticket:
             "fr": "fra",
             "gsw": "gsw",
             "zh": "chi",
+            "uk": "ukr",
+            "sr": "srb",
         }
 
         out = []

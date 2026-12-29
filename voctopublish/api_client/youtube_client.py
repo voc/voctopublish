@@ -66,6 +66,8 @@ class YoutubeAPI:
             "nld": "Dutch",
             "lav": "Latvian",
             "jpn": "Japanese",
+            "srb": "Serbian",
+            "ukr": "Ukrainian",
         }
 
         self.translation_strings = {
@@ -87,6 +89,8 @@ class YoutubeAPI:
             "nld": "nederlandse Vertaling",
             "lav": "tulkojums latviešu valodā",
             "jpn": "日本語訳",
+            "srb": "српски превод",
+            "ukr": "український переклад",
         }
 
         self.youtube_urls = []
