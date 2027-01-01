@@ -93,7 +93,7 @@ class YoutubeAPI:
             "ukr": "український переклад",
         }
 
-        self.youtube_urls = []
+        self.youtube_urls = {}
         self.channelId = None
         self.accessToken = None
 
@@ -108,7 +108,7 @@ class YoutubeAPI:
     def publish(self):
         """
         publish a file on youtube
-        :return: returns a list containing a youtube url for each released file
+        :return: returns a dict mapping language code to youtube url for each released file
         """
         LOG.info(f"publishing Ticket {self.t.fahrplan_id} ({self.t.title}) to youtube")
 
@@ -116,11 +116,19 @@ class YoutubeAPI:
         if len(self.t.languages) > 1:
             LOG.debug("Languages: " + str(self.t.languages))
 
-            for i, lang in enumerate(self.t.languages):
-                video_url = self.t._get_str(f"YouTube.Url{i}", optional=True)
+            for index, lang_code in self.t.languages.items():
+                if self.t.youtube_only_original_audio and index != 0:
+                    LOG.info(
+                        f"skipping language track {lang_code} because "
+                        "Publishing.YouTube.OnlyOriginalAudio is set"
+                    )
+                    continue
+
+                video_url = self.t.get_youtube_url(lang_code)
                 if video_url and self.t.youtube_update != "force":
                     LOG.info(
-                        f"Video track {i} is already on youtube, returning previous URL {video_url}"
+                        f"Video track {index} ({lang_code}) is already on youtube, "
+                        f"returning previous URL {video_url}"
                     )
                 else:
                     out_filename = (
@@ -128,7 +136,7 @@ class YoutubeAPI:
                         + "-"
                         + self.t.profile_slug
                         + "-audio"
-                        + str(lang)
+                        + str(index)
                         + "."
                         + self.t.profile_extension
                     )
@@ -143,7 +151,7 @@ class YoutubeAPI:
                             "-map",
                             "0:0",
                             "-map",
-                            "0:a:" + str(lang),
+                            "0:a:" + str(index),
                             "-c",
                             "copy",
                             out_path,
@@ -156,16 +164,12 @@ class YoutubeAPI:
                             + out_path
                         ) from e_
 
-                    if int(lang) == 0:
-                        lang = None
-                    else:
-                        lang = self.t.languages[lang]
-
-                    video_id = self.upload(out_path, lang)
+                    upload_lang = None if index == 0 else lang_code
+                    video_id = self.upload(out_path, upload_lang)
                     video_url = "https://www.youtube.com/watch?v=" + video_id
-                    LOG.info(f"published {lang} video track to {video_url}")
+                    LOG.info(f"published {upload_lang} video track to {video_url}")
 
-                self.youtube_urls.append(video_url)
+                self.youtube_urls[lang_code] = video_url
         else:
             video_id = self.upload(
                 os.path.join(self.t.publishing_path, self.t.local_filename), None
@@ -173,7 +177,7 @@ class YoutubeAPI:
 
             video_url = "https://www.youtube.com/watch?v=" + video_id
             LOG.info(f"published Ticket to {video_url}")
-            self.youtube_urls.append(video_url)
+            self.youtube_urls[self.t.languages[0]] = video_url
 
         return self.youtube_urls
 
@@ -530,7 +534,7 @@ class YoutubeAPI:
         #    LOG.debug('using same token for publishing and playlist management')
         yt = self
 
-        depublished_urls = []
+        depublished_urls = {}
         props = {}
         for prop, video_url in self.t.youtube_urls.items():
             try:
@@ -539,7 +543,8 @@ class YoutubeAPI:
                     {"id": video_id, "status": {"privacyStatus": "private"}},
                 )
                 LOG.info(f"depublished video track from {video_url}")
-                depublished_urls.append(video_url)
+                lang_code = self.t.get_youtube_language(prop) or prop
+                depublished_urls[lang_code] = video_url
                 props[prop] = ""
 
                 if self.t.youtube_playlists:

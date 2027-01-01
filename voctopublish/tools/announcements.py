@@ -45,9 +45,11 @@ def make_message(ticket, config, max_length=None):
         LOG.debug("voctoweb is enabled")
 
     if ticket.youtube_enable and ticket.youtube_privacy == "public":
-        targets.append("YouTube")
-        urls.append(ticket.youtube_urls["YouTube.Url0"])
-        LOG.debug("youtube is enabled")
+        youtube_url = ticket.get_youtube_url(ticket.languages[0])
+        if youtube_url:
+            targets.append("YouTube")
+            urls.append(youtube_url)
+            LOG.debug("youtube is enabled")
 
     if not targets:
         raise EmptyAnnouncementMessage()

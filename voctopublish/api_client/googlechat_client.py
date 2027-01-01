@@ -43,7 +43,7 @@ def send_chat_message(ticket, config):
                     "text": "YouTube",
                     "onClick": {
                         "openLink": {
-                            "url": ticket.youtube_urls["YouTube.Url0"],
+                            "url": next(iter(ticket.youtube_urls.values())),
                         },
                     },
                 }

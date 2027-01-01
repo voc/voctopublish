@@ -359,6 +359,12 @@ class PublishingTicket(Ticket):
             if self.youtube_update_thumbnail is None:
                 self.youtube_update_thumbnail = True
 
+            self.youtube_only_original_audio = self._get_bool(
+                "Publishing.YouTube.OnlyOriginalAudio", optional=True, try_default=True
+            )
+            if self.youtube_only_original_audio is None:
+                self.youtube_only_original_audio = False
+
             self.youtube_playlists = self._get_list(
                 "Publishing.YouTube.Playlists", optional=True
             )
@@ -492,6 +498,38 @@ class PublishingTicket(Ticket):
         self.googlechat_webhook_extralink = self._get_str(
             "Publishing.Googlechat.ExtraLink", optional=True, try_default=True
         )
+
+    def get_youtube_url(self, lang_code):
+        """
+        Return the YouTube URL published for a language code, if any.
+
+        Checks the current YouTube.Url.<lang> property first, then falls back to
+        the legacy index-based YouTube.Url<index> property.
+        """
+        index = next(
+            (i for i, lang in self.languages.items() if lang == lang_code), None
+        )
+        candidates = [f"YouTube.Url.{lang_code}"]
+        if index is not None:
+            candidates.append(f"YouTube.Url{index}")
+        for candidate in candidates:
+            for key, value in self.youtube_urls.items():
+                if key.lower() == candidate.lower():
+                    return value
+        return None
+
+    def get_youtube_language(self, prop):
+        """
+        Return the language code for a YouTube.Url... ticket property.
+
+        Handles both YouTube.Url.<lang> and legacy YouTube.Url<index> keys.
+        """
+        suffix = prop.lower().removeprefix("youtube.url")
+        if suffix.startswith("."):
+            return suffix[1:] or None
+        if suffix.isdigit():
+            return self.languages.get(int(suffix), suffix)
+        return suffix or None
 
 
 class TicketException(Exception):

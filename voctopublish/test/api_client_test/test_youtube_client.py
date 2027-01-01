@@ -193,6 +193,122 @@ class TestYouTubeClient(unittest.TestCase):
         snippet = post_data["snippet"]
         self.assertEqual(snippet["title"], "Alice, Bob: Test Event")
 
+    def test_only_original_audio_property(self):
+        client = self.build_client()
+        self.assertFalse(client.t.youtube_only_original_audio)
+
+        client = self.build_client({"Publishing.YouTube.OnlyOriginalAudio": "yes"})
+        self.assertTrue(client.t.youtube_only_original_audio)
+
+    def test_get_youtube_url(self):
+        client = self.build_client(
+            {
+                "Encoding.Language": "eng-deu",
+                "YouTube.Url.eng": "https://www.youtube.com/watch?v=new",
+                "YouTube.Url1": "https://www.youtube.com/watch?v=legacy",
+            }
+        )
+        self.assertEqual(
+            client.t.get_youtube_url("eng"), "https://www.youtube.com/watch?v=new"
+        )
+        self.assertEqual(
+            client.t.get_youtube_url("deu"), "https://www.youtube.com/watch?v=legacy"
+        )
+        self.assertIsNone(client.t.get_youtube_url("spa"))
+
+    def test_get_youtube_language(self):
+        client = self.build_client({"Encoding.Language": "eng-deu"})
+        self.assertEqual(client.t.get_youtube_language("YouTube.Url.deu"), "deu")
+        self.assertEqual(client.t.get_youtube_language("YouTube.Url1"), "deu")
+
+    def test_publish_single_language(self):
+        client = self.build_client()
+        client.upload = mock.Mock(return_value="video-eng")
+
+        urls = client.publish()
+
+        self.assertEqual(urls, {"eng": "https://www.youtube.com/watch?v=video-eng"})
+        client.upload.assert_called_once()
+
+    @mock.patch("api_client.youtube_client.ffmpeg")
+    def test_publish_multi_language(self, mock_ffmpeg):
+        client = self.build_client({"Encoding.Language": "eng-deu"})
+        client.upload = mock.Mock(side_effect=["video-eng", "video-deu"])
+
+        urls = client.publish()
+
+        self.assertEqual(
+            urls,
+            {
+                "eng": "https://www.youtube.com/watch?v=video-eng",
+                "deu": "https://www.youtube.com/watch?v=video-deu",
+            },
+        )
+        self.assertEqual(
+            [call.args[1] for call in client.upload.call_args_list], [None, "deu"]
+        )
+        self.assertEqual(mock_ffmpeg.call_count, 2)
+
+    @mock.patch("api_client.youtube_client.ffmpeg")
+    def test_publish_only_original_audio(self, mock_ffmpeg):
+        client = self.build_client(
+            {
+                "Encoding.Language": "eng-deu",
+                "Publishing.YouTube.OnlyOriginalAudio": "yes",
+            }
+        )
+        client.upload = mock.Mock(return_value="video-eng")
+
+        urls = client.publish()
+
+        self.assertEqual(urls, {"eng": "https://www.youtube.com/watch?v=video-eng"})
+        client.upload.assert_called_once()
+        self.assertEqual(mock_ffmpeg.call_count, 1)
+
+    @mock.patch("api_client.youtube_client.ffmpeg")
+    def test_publish_reuses_existing_urls(self, mock_ffmpeg):
+        client = self.build_client(
+            {
+                "Encoding.Language": "eng-deu",
+                "YouTube.Url.eng": "https://www.youtube.com/watch?v=existing-eng",
+                "YouTube.Url1": "https://www.youtube.com/watch?v=legacy-deu",
+            }
+        )
+        client.upload = mock.Mock()
+
+        urls = client.publish()
+
+        self.assertEqual(
+            urls,
+            {
+                "eng": "https://www.youtube.com/watch?v=existing-eng",
+                "deu": "https://www.youtube.com/watch?v=legacy-deu",
+            },
+        )
+        client.upload.assert_not_called()
+        mock_ffmpeg.assert_not_called()
+
+    def test_depublish_returns_urls_by_language(self):
+        client = self.build_client(
+            {
+                "Encoding.Language": "eng-deu",
+                "YouTube.Url.eng": "https://www.youtube.com/watch?v=abc",
+                "YouTube.Url1": "https://www.youtube.com/watch?v=def",
+            }
+        )
+        client.update_metadata = mock.Mock()
+
+        urls, props = client.depublish()
+
+        self.assertEqual(
+            urls,
+            {
+                "eng": "https://www.youtube.com/watch?v=abc",
+                "deu": "https://www.youtube.com/watch?v=def",
+            },
+        )
+        self.assertEqual(props, {"YouTube.Url.eng": "", "YouTube.Url1": ""})
+
     def test_build_title(self):
         client = self.build_client()
         self.assertEqual(client._build_title(), "Test Event")

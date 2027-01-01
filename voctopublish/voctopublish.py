@@ -15,6 +15,7 @@
 #    You should have received a copy of the GNU General Public License
 #    along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
+import json
 import logging
 import os
 import shutil
@@ -362,14 +363,26 @@ class Worker:
         yt.setup(self.ticket.youtube_token)
 
         youtube_urls, props = yt.depublish()
-        props["Publishing.YouTube.UrlHistory"] = " ".join(
-            [
-                *self.ticket._get_list(
-                    "Publishing.YouTube.UrlHistory", optional=True, split_by=" "
-                ),
-                *youtube_urls,
-            ]
+        history = {}
+        previous_history = self.ticket._get_str(
+            "Publishing.YouTube.UrlHistory", optional=True
         )
+        if previous_history:
+            try:
+                loaded_history = json.loads(previous_history)
+            except json.JSONDecodeError:
+                self.logger.warning(
+                    "Ignoring invalid Publishing.YouTube.UrlHistory, expected a JSON object"
+                )
+            else:
+                if isinstance(loaded_history, dict):
+                    history.update(loaded_history)
+                else:
+                    self.logger.warning(
+                        "Ignoring Publishing.YouTube.UrlHistory, expected a JSON object"
+                    )
+        history.update(youtube_urls)
+        props["Publishing.YouTube.UrlHistory"] = json.dumps(history)
 
         self.c3tt.set_ticket_properties(self.ticket_id, props)
         return youtube_urls
@@ -652,9 +665,10 @@ class Worker:
         yt.setup(self.ticket.youtube_token)
 
         youtube_urls = yt.publish()
-        props = {}
-        for i, youtubeUrl in enumerate(youtube_urls):
-            props["YouTube.Url" + str(i)] = youtubeUrl
+        props = {
+            f"YouTube.Url.{lang}": youtube_url
+            for lang, youtube_url in youtube_urls.items()
+        }
 
         self.c3tt.set_ticket_properties(self.ticket_id, props)
         self.ticket.youtube_urls = props
@@ -677,7 +691,7 @@ class Worker:
             self.logger.info("using same token for publishing and playlist management")
             yt_voctoweb = yt
 
-        for url in youtube_urls:
+        for url in youtube_urls.values():
             video_id = url.split("=", 2)[1]
             yt_voctoweb.add_to_playlists(video_id, self.ticket.youtube_playlists)
 
