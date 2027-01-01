@@ -17,6 +17,7 @@
 import logging
 from os.path import join
 
+from model.ticket_module import PublishingTicket
 from requests import RequestException, post
 from tools.announcements import EmptyAnnouncementMessage, make_message
 
@@ -70,11 +71,11 @@ LOG = logging.getLogger("Webhook")
 
 
 def send(
-    ticket,
-    config,
-    voctoweb_filename,
-    voctoweb_language,
-    rclone,
+    ticket: PublishingTicket,
+    config=None,
+    voctoweb_filename=None,
+    voctoweb_language=None,
+    rclone=None,
     event="publish",
 ):
     LOG.info(f"post {event} webhook to {ticket.webhook_url}")
@@ -109,7 +110,21 @@ def send(
     return result
 
 
-def _get_json(ticket, config, voctoweb_filename, language, rclone, event="publish"):
+def _get_json(
+    ticket: PublishingTicket,
+    config=None,
+    voctoweb_filename=None,
+    language=None,
+    rclone=None,
+    event="publish",
+):
+    if not config:
+        config = ticket.config
+    if not voctoweb_filename:
+        voctoweb_filename = ticket.filename
+    if not language:
+        language = ticket.language
+
     if event == "publish":
         try:
             message = make_message(ticket, config)
