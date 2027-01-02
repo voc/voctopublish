@@ -3,6 +3,6 @@ configparser==7.3.0
 twitter==1.19.6
 requests==2.34.2
 Mastodon.py==2.4.0
-pillow==13.0.0
+pillow==13.1.0
 langcodes==3.5.2
 c3tt_rpc_client @ git+https://github.com/voc/c3tt_rpc_client.git@49da59b1d332c92838bbcea3f0d6d1c98b789bcd
